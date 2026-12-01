@@ -29,24 +29,25 @@ st.set_page_config(page_title="Customer Churn Intelligence", page_icon="📉", l
 st.markdown(
     f"""
     <style>
+    html, body, .stApp, .stApp p, .stApp li, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {{
+        font-family: "Segoe UI", Tahoma, sans-serif; }}
+    .stApp h1, .stApp h2, .stApp h3, .stApp h4 {{ color: {COLORS['ink']}; font-weight: 600; }}
     .block-container {{ max-width: 1400px; padding-top: 1.6rem; padding-bottom: 3rem; }}
-    [data-testid="stSidebar"] {{ background: #ffffff; border-right: 1px solid {COLORS['grid']}; }}
-    .eyebrow {{ color: {COLORS['retained']}; text-transform: uppercase; letter-spacing: .12em;
-               font-size: .72rem; font-weight: 700; }}
-    .hero {{ font-size: 2.1rem; font-weight: 750; letter-spacing: -.03em; margin: .1rem 0 .2rem; color: {COLORS['ink']}; }}
-    .lede {{ color: {COLORS['ink_secondary']}; font-size: 1rem; margin-bottom: 1rem; }}
-    .card {{ background: #fff; border: 1px solid rgba(11,11,11,.08); border-radius: 12px;
+    [data-testid="stSidebar"] {{ background: {COLORS['page']}; border-right: none; }}
+    .eyebrow {{ color: {COLORS['plum']}; font-size: 1.9rem; font-weight: 600; }}
+    .hero {{ font-size: 2rem; font-weight: 600; margin: .1rem 0 .2rem; color: {COLORS['plum']};
+             border-top: 1px solid #CFCFCF; padding-top: .6rem; }}
+    .lede {{ color: {COLORS['label_green']}; font-size: 1rem; margin-bottom: 1rem; }}
+    .card {{ background: {COLORS['surface']}; border: none; border-radius: 8px;
              padding: 1rem 1.15rem; height: 100%; }}
-    .kpi-label {{ color: {COLORS['ink_secondary']}; font-size: .8rem; font-weight: 600; }}
-    .kpi-value {{ color: {COLORS['ink']}; font-size: 1.75rem; font-weight: 700; margin-top: .2rem; }}
-    .kpi-help {{ color: {COLORS['ink_secondary']}; font-size: .75rem; margin-top: .1rem; }}
-    .card h4 {{ margin: 0 0 .35rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
-               color: {COLORS['retained']}; }}
-    .card p {{ margin: 0; color: {COLORS['ink']}; font-size: .92rem; line-height: 1.45; }}
-    .step {{ color: {COLORS['ink_secondary']}; font-size: .78rem; font-weight: 700; text-transform: uppercase;
-             letter-spacing: .1em; margin-top: .6rem; }}
-    div[data-testid="stPlotlyChart"] {{ background: #fff; border: 1px solid rgba(11,11,11,.08);
-             border-radius: 12px; padding: 0; overflow: hidden; }}
+    .kpi-label {{ color: {COLORS['ink']}; font-size: 1rem; font-weight: 600; }}
+    .kpi-value {{ color: {COLORS['kpi_gold']}; font-size: 2rem; font-weight: 300; margin-top: .2rem; }}
+    .kpi-help {{ color: {COLORS['label_green']}; font-size: .78rem; margin-top: .1rem; }}
+    .card h4 {{ margin: 0 0 .45rem; font-size: 1rem; font-weight: 600; color: {COLORS['ink']}; }}
+    .card p {{ margin: 0; color: {COLORS['label_green']}; font-size: .92rem; line-height: 1.45; }}
+    .step {{ color: {COLORS['plum']}; font-size: 1.15rem; font-weight: 600; margin-top: .6rem; }}
+    div[data-testid="stPlotlyChart"] {{ background: {COLORS['surface']}; border: none;
+             border-radius: 8px; padding: 0; overflow: hidden; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -71,7 +72,13 @@ def get_models(_clean: pd.DataFrame):
 
 
 def show(fig) -> None:
-    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG)
+    st.plotly_chart(fig, width="stretch", config=PLOT_CONFIG, theme=None)
+
+
+def green(data):
+    """Table values in the template's green."""
+    styler = data if hasattr(data, "set_properties") else data.style
+    return styler.set_properties(**{"color": COLORS["label_green"]})
 
 
 def kpi(col, label: str, value: str, helper: str) -> None:
@@ -198,9 +205,9 @@ with tabs[1]:
         st.markdown("**Known limitations**")
         st.markdown("\n".join(f"- {item}" for item in KNOWN_LIMITATIONS))
     st.markdown("#### Data dictionary")
-    st.dataframe(data_dictionary_table(raw), hide_index=True, width="stretch")
+    st.dataframe(green(data_dictionary_table(raw)), hide_index=True, width="stretch")
     with st.expander("Preview the raw source rows"):
-        st.dataframe(raw.head(20), hide_index=True, width="stretch")
+        st.dataframe(green(raw.head(20)), hide_index=True, width="stretch")
 
 # ---------------------------------------------------------------------------
 # ③ Cleaning
@@ -216,7 +223,7 @@ with tabs[2]:
     kpi(d, "Duplicates", f"{int(checks.loc[checks['Step'].eq('Duplicates'), 'Issues found'].sum())}", "Rows or customer IDs")
     st.write("")
     st.markdown("#### Audit trail: every check and the action taken")
-    st.dataframe(checks, hide_index=True, width="stretch")
+    st.dataframe(green(checks), hide_index=True, width="stretch")
     st.caption(
         "Outliers use the 1.5×IQR rule as a screening flag only. The TotalCharges consistency check allows "
         "10% for price changes; flagged rows are kept and listed for review rather than silently removed."
@@ -230,7 +237,7 @@ with tabs[2]:
 with tabs[3]:
     st.markdown("<div class='step'>Step 4 · Explore the data</div>", unsafe_allow_html=True)
     st.markdown("#### Descriptive statistics by outcome")
-    st.dataframe(an.descriptive_stats(df).round(1), width="stretch")
+    st.dataframe(green(an.descriptive_stats(df).style.format("{:,.1f}")), width="stretch")
 
     left, right = st.columns(2, gap="medium")
     with left:
@@ -291,7 +298,7 @@ with tabs[5]:
         show(charts.tree_depth_chart(results))
     show(charts.odds_ratio_chart(results))
     st.markdown("#### Scorecard")
-    st.dataframe(results.metrics.set_index("Model").style.format("{:.3f}"), width="stretch")
+    st.dataframe(green(results.metrics.set_index("Model").style.format("{:.3f}")), width="stretch")
     st.caption(
         "Accuracy alone is misleading with 26% churn: the majority baseline is 73% accurate but finds no churners. "
         "Choose a decision threshold from the cost of an offer versus the value of a retained customer."

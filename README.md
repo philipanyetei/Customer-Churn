@@ -95,9 +95,9 @@ python -m unittest discover -s tests -v     # tests
 - **Model.** Stratified 80/20 split (`random_state=42`). Encoding and scaling sit inside scikit-learn
   pipelines, so they are fitted on training rows only. Inputs are the 19 source attributes; the ID,
   the target and the derived helper columns are excluded.
-- **Charts.** All charts share one Plotly theme. Blue means retained and orange means churned. In
-  single-measure bar charts the riskiest bar is highlighted and the others are grey. Rates are shown
-  with customer counts. Signed values use a blue↔red diverging scale.
+- **Charts.** All charts share one Plotly theme (Segoe UI on cream cards). Navy means retained and
+  orange-red means churned. In single-measure bar charts the riskiest bar is orange-red and the others
+  are gold. Rates are shown with customer counts. Signed values use a navy↔orange-red diverging scale.
 
 ## Limitations
 

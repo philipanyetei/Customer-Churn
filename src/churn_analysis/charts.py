@@ -30,23 +30,23 @@ _axis = dict(
     ticks="outside",
     tickcolor=C["axis"],
     ticklen=4,
-    tickfont=dict(color=C["ink_secondary"], size=12),
-    title=dict(font=dict(color=C["ink_secondary"], size=12), standoff=10),
+    tickfont=dict(color=C["tick"], size=12),
+    title=dict(font=dict(color=C["tick"], size=12), standoff=10),
 )
 pio.templates["churn"] = go.layout.Template(
     layout=dict(
         font=dict(family=FONT_FAMILY, size=13, color=C["ink"]),
         paper_bgcolor=C["surface"],
         plot_bgcolor=C["surface"],
-        colorway=[C["retained"], C["churned"], "#00b894", "#f2a600"],
-        title=dict(x=0.02, xanchor="left", y=0.965, yanchor="top", font=dict(size=17, color=C["ink"]),
+        colorway=[C["retained"], C["bar"], C["pink"], C["grey"]],
+        title=dict(x=0.02, xanchor="left", y=0.965, yanchor="top", font=dict(size=16, color=C["ink"], family=FONT_FAMILY),
                    subtitle=dict(font=dict(size=13, color=C["ink_secondary"]))),
         margin=dict(l=28, r=48, t=104, b=72),
         xaxis=_axis,
         yaxis={**_axis, "showgrid": True, "gridcolor": C["grid"], "showline": False, "ticks": ""},
         legend=dict(orientation="h", x=0, xanchor="left", y=1.0, yanchor="bottom",
-                    font=dict(color=C["ink_secondary"], size=12), title_text=""),
-        hoverlabel=dict(bgcolor="white", bordercolor=C["grid"], font=dict(family=FONT_FAMILY, color=C["ink"], size=12)),
+                    font=dict(color=C["label_green"], size=12), title_text=""),
+        hoverlabel=dict(bgcolor=C["surface"], bordercolor=C["grid"], font=dict(family=FONT_FAMILY, color=C["ink"], size=12)),
         bargap=0.35,
     )
 )
@@ -114,7 +114,7 @@ def outcome_mix_chart(df: pd.DataFrame) -> go.Figure:
         values = [mix.loc[outcome, "Revenue"], mix.loc[outcome, "Customers"]]
         fig.add_bar(
             y=rows, x=values, name=outcome, orientation="h",
-            marker=dict(color=OUTCOME_COLORS[outcome], line=dict(color="white", width=2)),
+            marker=dict(color=OUTCOME_COLORS[outcome], line=dict(color=C["surface"], width=2)),
             text=[f"{outcome} {_pct(v)}" for v in values], textposition="inside", insidetextanchor="middle",
             textfont=dict(color="white", size=13),
             hovertemplate="%{y}: %{x:.1%} " + outcome.lower() + "<extra></extra>",
@@ -254,7 +254,7 @@ def addon_dumbbell_chart(df: pd.DataFrame) -> go.Figure:
                                 ("rate_with", "With the add-on", C["retained"], "n_with")]:
         fig.add_scatter(
             x=t[key], y=labels, mode="markers+text", name=name,
-            marker=dict(color=color, size=13, line=dict(color="white", width=2)),
+            marker=dict(color=color, size=13, line=dict(color=C["surface"], width=2)),
             text=[_pct(v, 0) for v in t[key]],
             textposition="middle right" if key == "rate_without" else "middle left",
             textfont=dict(color=C["ink"], size=11), customdata=t[[n, "gap_pts"]],
@@ -299,7 +299,7 @@ def distribution_chart(df: pd.DataFrame, column: str, label: str, bin_width: flo
         # Labels point away from each other so they never overlap.
         fig.add_vline(x=value, line=dict(color=OUTCOME_COLORS[outcome], width=1.5, dash="dash"),
                       annotation=dict(text=f"{outcome} median {fmt}", font=dict(size=11, color=C["ink"]),
-                                      bgcolor="rgba(255,255,255,0.85)"),
+                                      bgcolor="rgba(252,242,231,0.9)"),
                       annotation_position="top left" if outcome == low else "top right")
     fig.update_xaxes(title=label, tickprefix="$" if money else "", range=[max(0, df[column].min() - bin_width), edges[-1]])
     fig.update_yaxes(title="Share of customers in group", tickformat=".0%", rangemode="tozero")
@@ -349,7 +349,7 @@ def segment_heatmap(df: pd.DataFrame) -> go.Figure:
         colorscale=[[i / (len(SEQUENTIAL_BLUE) - 1), c] for i, c in enumerate(SEQUENTIAL_BLUE)],
         zmin=0, zmax=float(np.ceil(top_val * 10) / 10), xgap=2, ygap=2,
         colorbar=dict(title=dict(text="Churn rate", font=dict(size=11, color=C["ink_secondary"])),
-                      tickformat=".0%", thickness=10, outlinewidth=0, tickfont=dict(color=C["ink_secondary"], size=11)),
+                      tickformat=".0%", thickness=10, outlinewidth=0, tickfont=dict(color=C["tick"], size=11)),
         hovertemplate="%{y} · %{x}<br>Churn rate: %{z:.1%}<extra></extra>",
     ))
     fig.update_xaxes(title="Internet service", showline=False, ticks="")
@@ -417,7 +417,7 @@ def numeric_correlation_heatmap(df: pd.DataFrame) -> go.Figure:
     fig = go.Figure(go.Heatmap(
         z=m.values, x=names, y=names, zmin=-1, zmax=1, colorscale=DIVERGING, xgap=2, ygap=2,
         text=np.round(m.values, 2), texttemplate="%{text:.2f}", textfont=dict(size=12),
-        colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(color=C["ink_secondary"], size=11)),
+        colorbar=dict(thickness=10, outlinewidth=0, tickfont=dict(color=C["tick"], size=11)),
         hovertemplate="%{y} × %{x}: %{z:.2f}<extra></extra>",
     ))
     fig.update_yaxes(autorange="reversed", showgrid=False)
@@ -443,7 +443,7 @@ def gains_chart(results, model: str = "Logistic regression") -> go.Figure:
     fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines", name="Random outreach",
                     line=dict(color=C["reference"], width=1.5, dash="dot"), hoverinfo="skip")
     fig.add_scatter(x=g["contacted_share"], y=g["churners_captured"], mode="lines+markers", name=model,
-                    line=dict(color=C["retained"], width=2.5), marker=dict(size=8, line=dict(color="white", width=2)),
+                    line=dict(color=C["retained"], width=2.5), marker=dict(size=8, line=dict(color=C["surface"], width=2)),
                     customdata=g[["lift"]],
                     hovertemplate="Contact top %{x:.0%}<br>Churners reached: %{y:.0%}<br>Lift: %{customdata[0]:.1f}×<extra></extra>")
     fig.add_annotation(x=0.2, y=at20, text=f"Top 20% → {_pct(at20, 0)} of churners", showarrow=True, arrowhead=0,
@@ -458,10 +458,10 @@ def gains_chart(results, model: str = "Logistic regression") -> go.Figure:
 def model_metrics_chart(results) -> go.Figure:
     m = results.metrics
     metrics = ["Test accuracy", "Recall", "F1", "ROC AUC"]
-    palette = [C["retained"], C["churned"], "#00b894", "#f2a600"]
+    palette = [C["retained"], C["bar"], C["pink"], C["grey"]]
     fig = go.Figure()
     for metric, color in zip(metrics, palette):
-        fig.add_bar(x=m["Model"].map(SHORT_MODEL), y=m[metric], name=metric, marker=dict(color=color, cornerradius=3, line=dict(color="white", width=1)),
+        fig.add_bar(x=m["Model"].map(SHORT_MODEL), y=m[metric], name=metric, marker=dict(color=color, cornerradius=3, line=dict(color=C["surface"], width=1)),
                     hovertemplate="%{x}<br>" + metric + ": %{y:.3f}<extra></extra>")
     fig.update_yaxes(tickformat=".0%", range=[0, 1], title="Score on the 20% holdout")
     fig.update_layout(barmode="group", bargap=0.25, bargroupgap=0.06)
@@ -483,7 +483,7 @@ def roc_chart(results) -> go.Figure:
     fig.update_xaxes(title="False positive rate", range=[0, 1])
     fig.update_yaxes(title="True positive rate", range=[0, 1.02])
     fig.update_layout(legend=dict(x=0.98, xanchor="right", y=0.04, yanchor="bottom", orientation="v",
-                                  bgcolor="rgba(255,255,255,0.9)"))
+                                  bgcolor="rgba(252,242,231,0.9)"))
     return _finish(fig, "ROC curve on the holdout set", "Both models rank churners far better than chance", 440)
 
 
@@ -533,7 +533,7 @@ def tree_depth_chart(results) -> go.Figure:
     fig = go.Figure()
     for metric, color, pos in [("Train accuracy", C["retained"], "top center"), ("Test accuracy", C["churned"], "bottom center")]:
         fig.add_scatter(x=labels, y=t[metric], name=metric, mode="lines+markers+text",
-                        line=dict(color=color, width=2), marker=dict(size=9, line=dict(color="white", width=2)),
+                        line=dict(color=color, width=2), marker=dict(size=9, line=dict(color=C["surface"], width=2)),
                         text=[_pct(v) for v in t[metric]], textposition=pos, textfont=dict(size=11, color=C["ink"]),
                         cliponaxis=False)
     fig.update_xaxes(title="Tree depth", range=[-0.4, len(t) - 0.6])
