@@ -46,21 +46,30 @@ BUSINESS_QUESTIONS = {
 }
 
 # ---------------------------------------------------------------------------
-# Design tokens (validated reference palette: categorical slots 1-2,
-# blue sequential ramp, blue<->red diverging with a grey midpoint)
+# Design tokens - taken from the reference dashboard (NuroCall template)
 # ---------------------------------------------------------------------------
 COLORS = {
-    "retained": "#257de0",   # categorical slot 1
-    "churned": "#f47230",    # categorical slot 2
-    "muted": "#c5ccd6",      # de-emphasised marks
-    "ink": "#191919",
-    "ink_secondary": "#666666",
-    "grid": "#e7e7e7",
-    "axis": "#c2c2c2",
-    "surface": "#ffffff",
-    "page": "#f6f7f9",
-    "reference": "#8a8f98",
+    "retained": "#2C3A57",      # navy (calendar day circles / map)
+    "churned": "#F4511E",       # orange-red (highlighted calendar days)
+    "bar": "#E9C97B",           # gold/sand bars
+    "muted": "#E9C97B",         # non-highlighted bars use the template's gold
+    "pink": "#F2B8C0",          # map / response-time ring
+    "grey": "#7F7F7F",          # map / response-time ring
+    "green": "#2E9E3E",         # success pill / highlighted day
+    "label_green": "#5A9F68",   # small secondary labels ("Total Calls", sentiment levels)
+    "kpi_gold": "#D9B86C",      # KPI figures
+    "teal": "#2A9D9F",          # sparkline marker
+    "coral": "#F05A5A",         # sparkline end marker
+    "plum": "#3D0A49",          # brand + page titles
+    "ink": "#252423",           # card titles and values
+    "ink_secondary": "#5A9F68", # subtitles follow the template's green secondary text
+    "tick": "#333333",          # category labels
+    "grid": "#EFE4D6",
+    "axis": "#D9CBB8",
+    "surface": "#FCF2E7",       # card background
+    "page": "#FBF9F6",          # page background
+    "reference": "#7F7F7F",
 }
-SEQUENTIAL_BLUE = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-DIVERGING = [[0.0, "#0f4a96"], [0.25, "#6aabf1"], [0.5, "#efefef"], [0.75, "#f08a8a"], [1.0, "#c62d2e"]]
-FONT_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+SEQUENTIAL_BLUE = ["#FBF0DC", "#F5E1B5", "#EFD496", "#E9C97B", "#D9B25C", "#BF9440", "#8F6C26"]  # gold ramp
+DIVERGING = [[0.0, "#2C3A57"], [0.25, "#8A93A8"], [0.5, "#F3EDE4"], [0.75, "#F8A27F"], [1.0, "#F4511E"]]
+FONT_FAMILY = '"Segoe UI", "Segoe UI Web", Tahoma, sans-serif'
