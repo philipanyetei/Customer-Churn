@@ -1,0 +1,15 @@
+Step,Check,Issues found,Action taken
+Types,Leading/trailing whitespace in text fields,11,Stripped
+Types,TotalCharges stored as text,11,Converted to numeric; blank strings became missing values
+Missing values,Missing TotalCharges,11,Filled with 0: every affected customer has tenure 0 (not billed yet)
+Missing values,Missing values in any other column,0,None required
+Duplicates,Exact duplicate rows,0,None found
+Duplicates,Repeated customerID,0,None found
+Invalid values,tenure outside 0-72 months,0,None found
+Invalid values,MonthlyCharges <= 0,0,None found
+Invalid values,TotalCharges < 0,0,None found
+Invalid values,TotalCharges above tenure x MonthlyCharges + 10%,180,"Flagged for review, kept"
+Categories,Values outside the documented category sets,0,None found
+Categories,Columns coding a Yes/No flag as 0/1 (SeniorCitizen),1,Recoded to No/Yes for consistency
+Categories,'No internet service' / 'No phone service' levels,1526,Kept as a distinct level (meaningful); add-on analysis filters to internet customers
+Outliers,"1.5 x IQR rule on tenure, MonthlyCharges, TotalCharges",0,None removed: values are plausible business amounts

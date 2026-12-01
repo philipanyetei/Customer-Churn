@@ -1,0 +1,7 @@
+pandas>=2.2
+numpy>=2.0
+scikit-learn>=1.6
+plotly>=6.0
+streamlit>=1.40
+tabulate>=0.9        # markdown tables in reports/findings.md
+kaleido>=1.0         # optional: PNG export (python scripts/run_pipeline.py --png); needs Chrome
