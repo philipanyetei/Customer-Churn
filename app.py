@@ -2,9 +2,9 @@
 
 Run with:  python -m streamlit run app.py
 
-The tabs follow the analytics workflow: business problem -> data -> cleaning
--> exploration -> findings (one chart per business question) -> targeting model.
-All numbers and charts come from the `churn_analysis` package.
+Tabs: Overview, Exploratory Analysis, Churn Drivers, Churn Prediction. The
+business problem, questions, recommendations, dataset description and data
+quality audit live in README.md. All numbers and charts come from the `churn_analysis` package.
 """
 
 from __future__ import annotations
@@ -20,9 +20,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from churn_analysis import analysis as an  # noqa: E402
 from churn_analysis import charts  # noqa: E402
 from churn_analysis.cleaning import clean_data  # noqa: E402
-from churn_analysis.config import BUSINESS_PROBLEM, BUSINESS_QUESTIONS, COLORS  # noqa: E402
-from churn_analysis.data import KNOWN_LIMITATIONS, data_dictionary_table, dataset_overview, load_raw_data  # noqa: E402
-from churn_analysis.modeling import cumulative_gains, train_and_evaluate  # noqa: E402
+from churn_analysis.config import COLORS  # noqa: E402
+from churn_analysis.data import load_raw_data  # noqa: E402
+from churn_analysis.modeling import train_and_evaluate  # noqa: E402
 
 st.set_page_config(page_title="Customer Churn Intelligence", page_icon="📉", layout="wide")
 
@@ -60,10 +60,9 @@ PLOT_CONFIG = {"displaylogo": False, "modeBarButtonsToRemove": ["select2d", "las
 # Data (cached)
 # ---------------------------------------------------------------------------
 @st.cache_data(show_spinner="Loading and cleaning the customer data…")
-def get_data():
-    raw = load_raw_data()
-    clean, report = clean_data(raw)
-    return raw, clean, report
+def get_data() -> pd.DataFrame:
+    clean, _ = clean_data(load_raw_data())
+    return clean
 
 
 @st.cache_resource(show_spinner="Training the churn models…")
@@ -89,12 +88,8 @@ def kpi(col, label: str, value: str, helper: str) -> None:
     )
 
 
-def card(col, heading: str, body: str) -> None:
-    col.markdown(f"<div class='card'><h4>{heading}</h4><p>{body}</p></div>", unsafe_allow_html=True)
-
-
 try:
-    raw, df_all, cleaning_report = get_data()
+    df_all = get_data()
     results = get_models(df_all)
 except (FileNotFoundError, ValueError, OSError) as exc:
     st.error(f"Could not prepare the dashboard data: {exc}")
@@ -105,7 +100,7 @@ except (FileNotFoundError, ValueError, OSError) as exc:
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown("### Filter customers")
-    st.caption("Filters update the overview, exploration and findings tabs. The model always uses all customers.")
+    st.caption("Filters apply to all tabs except Churn Prediction, which always uses every customer.")
 
     def multiselect(label: str, column: str):
         options = [str(v) for v in df_all[column].cat.categories] if hasattr(df_all[column], "cat") else sorted(df_all[column].unique())
@@ -117,7 +112,8 @@ with st.sidebar:
     f_senior = multiselect("Senior citizen", "SeniorCitizen")
     f_tenure = st.slider("Tenure (months)", 0, int(df_all["tenure"].max()), (0, int(df_all["tenure"].max())))
     st.divider()
-    st.caption("Source: IBM sample Telco Customer Churn dataset (Kaggle).")
+    st.caption("Source: IBM sample Telco Customer Churn dataset (Kaggle). Dataset description and "
+               "data-quality audit: see README.md.")
 
 df = df_all[
     df_all["Contract"].astype(str).isin(f_contract)
@@ -130,14 +126,21 @@ filtered = len(df) < len(df_all)
 if df.empty or df["churn_flag"].nunique() < 2:
     st.warning("These filters leave too few customers (or only one outcome) to analyse. Widen the selection.")
     st.stop()
+st.sidebar.download_button(
+    "Download filtered data (CSV)",
+    df.drop(columns=["churn_flag"]).to_csv(index=False).encode("utf-8"),
+    file_name="telco_churn_filtered.csv",
+    mime="text/csv",
+    width="stretch",
+)
 
 # ---------------------------------------------------------------------------
 # Header + KPI strip
 # ---------------------------------------------------------------------------
-st.markdown("<div class='eyebrow'>Retention analytics · decision support</div>", unsafe_allow_html=True)
+st.markdown("<div class='eyebrow'>Retention Analytics</div>", unsafe_allow_html=True)
 st.markdown("<div class='hero'>Customer Churn Intelligence</div>", unsafe_allow_html=True)
 st.markdown(
-    "<div class='lede'>Who leaves, when, why it matters in revenue, and where the retention team should act first.</div>",
+    "<div class='lede'>Telco customer churn · 7,043 customers · IBM sample dataset</div>",
     unsafe_allow_html=True,
 )
 if filtered:
@@ -149,109 +152,60 @@ kpi(c1, "Customers", f"{k['customers']:,}", "In the current view")
 kpi(c2, "Churn rate", f"{k['churn_rate']:.1%}", f"{k['churned']:,} customers left")
 kpi(c3, "Monthly revenue lost", f"${k['mrr_lost']:,.0f}", f"{k['mrr_lost_share']:.1%} of monthly revenue")
 kpi(c4, "Annualised exposure", f"${k['annualised_lost'] / 1e6:,.2f}M", "Lost monthly revenue × 12")
-kpi(c5, "Avg. bill: churned vs kept", f"${k['avg_charge_churned']:.0f} / ${k['avg_charge_retained']:.0f}", "Per month")
+kpi(c5, "Avg. monthly bill", f"${k['avg_charge_churned']:.0f} / ${k['avg_charge_retained']:.0f}", "Churned / retained")
 st.write("")
 
-tabs = st.tabs(["① Overview", "② Data", "③ Cleaning", "④ Exploration", "⑤ Findings", "⑥ Targeting model"])
+tabs = st.tabs(["Overview", "Exploratory Analysis", "Churn Drivers", "Churn Prediction"])
 
 # ---------------------------------------------------------------------------
-# ① Overview: business problem, headline answer, recommendations
+# Overview: churn and revenue at a glance
 # ---------------------------------------------------------------------------
 with tabs[0]:
-    st.markdown("<div class='step'>Step 1 · Business problem</div>", unsafe_allow_html=True)
-    cols = st.columns(4)
-    for col, (key, heading) in zip(cols, [("stakeholder", "Stakeholder"), ("decision", "Decision"),
-                                         ("importance", "Why it matters"), ("success", "What success means")]):
-        card(col, heading, BUSINESS_PROBLEM[key])
-    st.write("")
     show(charts.outcome_mix_chart(df))
-
-    left, right = st.columns([1, 1], gap="large")
+    left, right = st.columns(2, gap="medium")
     with left:
-        st.markdown("#### Business questions")
-        st.markdown("\n".join(f"- **{q}.** {text}" for q, text in BUSINESS_QUESTIONS.items()))
+        show(charts.rate_bar_chart(df, "Contract"))
     with right:
-        seg = an.top_revenue_segments(df_all).iloc[0]
-        gains = cumulative_gains(results)
-        at20 = gains.loc[gains["contacted_share"].round(2).eq(0.2), "churners_captured"].iloc[0]
-        st.markdown("#### Recommendations")
-        st.markdown(
-            f"1. **Target {seg['segment']}** first: {seg['share_of_lost']:.0%} of lost revenue and a "
-            f"{seg['churn_rate']:.0%} churn rate. Test a 12-month contract-upgrade offer.\n"
-            "2. **Strengthen the first year.** Churn is highest in months 0–12, so build an onboarding journey.\n"
-            "3. **Bundle online security and tech support** for fiber customers, run as an A/B test.\n"
-            "4. **Move electronic-check payers to auto-pay** with a small incentive.\n"
-            f"5. **Score customers monthly** and contact the riskiest 20% first; that reaches ≈{at20:.0%} of churners."
-        )
-        st.caption("All findings are associations from a static sample dataset. Validate with controlled experiments.")
+        bands = an.tenure_trend(df)
+        first = bands.iloc[0]
+        show(charts.rate_bar_chart(
+            df, "tenure_band", title="Churn Rate by Tenure Band (Months)",
+            subtitle=f"Customers in months {first['tenure_band']} churn at {first['churn_rate']:.1%}, "
+                     f"{first['lift']:.1f}× the average",
+        ))
+    show(charts.segment_heatmap(df))
 
 # ---------------------------------------------------------------------------
-# ② Data understanding
+# Exploratory Analysis
 # ---------------------------------------------------------------------------
 with tabs[1]:
-    st.markdown("<div class='step'>Step 2 · Obtain and understand the dataset</div>", unsafe_allow_html=True)
-    ov = dataset_overview(raw)
-    a, b, c = st.columns(3)
-    kpi(a, "Rows", f"{ov['Rows']:,}", "One per customer")
-    kpi(b, "Columns", f"{ov['Columns']}", "19 predictors · 1 ID · 1 target")
-    kpi(c, "Churn label", "Yes / No", "Left within the last month")
-    st.write("")
-    left, right = st.columns([1, 1], gap="large")
-    with left:
-        st.markdown(f"**Source.** {ov['Source']}")
-        st.markdown(f"**Unit of observation.** {ov['Unit of observation']}")
-        st.markdown(f"**Time period.** {ov['Time period']}")
-    with right:
-        st.markdown("**Known limitations**")
-        st.markdown("\n".join(f"- {item}" for item in KNOWN_LIMITATIONS))
-    st.markdown("#### Data dictionary")
-    st.dataframe(green(data_dictionary_table(raw)), hide_index=True, width="stretch")
-    with st.expander("Preview the raw source rows"):
-        st.dataframe(green(raw.head(20)), hide_index=True, width="stretch")
-
-# ---------------------------------------------------------------------------
-# ③ Cleaning
-# ---------------------------------------------------------------------------
-with tabs[2]:
-    st.markdown("<div class='step'>Step 3 · Clean the data</div>", unsafe_allow_html=True)
-    checks = cleaning_report.table()
-    a, b, c, d = st.columns(4)
-    kpi(a, "Rows in", f"{cleaning_report.raw_rows:,}", "Raw source file")
-    kpi(b, "Rows out", f"{cleaning_report.clean_rows:,}", "No customers dropped")
-    kpi(c, "Missing values fixed", f"{cleaning_report.missing_by_column.get('TotalCharges', 0)}",
-        "TotalCharges → 0 for tenure-0 customers")
-    kpi(d, "Duplicates", f"{int(checks.loc[checks['Step'].eq('Duplicates'), 'Issues found'].sum())}", "Rows or customer IDs")
-    st.write("")
-    st.markdown("#### Audit trail: every check and the action taken")
-    st.dataframe(green(checks), hide_index=True, width="stretch")
-    st.caption(
-        "Outliers use the 1.5×IQR rule as a screening flag only. The TotalCharges consistency check allows "
-        "10% for price changes; flagged rows are kept and listed for review rather than silently removed."
+    st.markdown("#### Descriptive Statistics by Outcome")
+    stats = an.descriptive_stats(df).rename(
+        index={"count": "Customers", "mean": "Mean", "std": "Std. deviation", "min": "Minimum",
+               "25%": "25th percentile", "50%": "Median", "75%": "75th percentile", "max": "Maximum"},
+        columns={"tenure": "Tenure (months)", "MonthlyCharges": "Monthly charges ($)",
+                 "TotalCharges": "Total charges ($)"},
     )
-    st.download_button("Download the cleaned dataset (CSV)", df_all.to_csv(index=False).encode("utf-8"),
-                       file_name="telco_churn_clean.csv", mime="text/csv")
-
-# ---------------------------------------------------------------------------
-# ④ Exploration
-# ---------------------------------------------------------------------------
-with tabs[3]:
-    st.markdown("<div class='step'>Step 4 · Explore the data</div>", unsafe_allow_html=True)
-    st.markdown("#### Descriptive statistics by outcome")
-    st.dataframe(green(an.descriptive_stats(df).style.format("{:,.1f}")), width="stretch")
+    stats.index.name = None
+    st.dataframe(
+        green(stats.style.format("{:,.1f}").format("{:,.0f}", subset=pd.IndexSlice[["Customers"], :])),
+        width="stretch",
+    )
 
     left, right = st.columns(2, gap="medium")
     with left:
-        show(charts.distribution_chart(df, "tenure", "Tenure (months)", 3, "Tenure distribution by outcome"))
+        show(charts.distribution_chart(df, "tenure", "Tenure (months)", 3, "Tenure Distribution by Outcome"))
     with right:
         show(charts.distribution_chart(df, "MonthlyCharges", "Monthly charge", 5,
-                                       "Monthly-charge distribution by outcome", money=True))
+                                       "Monthly Charge Distribution by Outcome", money=True))
 
-    st.markdown("#### Group comparison: pick any attribute")
-    options = ["Contract", "PaymentMethod", "InternetService", "PaperlessBilling", "TechSupport", "OnlineSecurity",
-               "SeniorCitizen", "Partner", "Dependents", "gender", "MultipleLines", "StreamingTV", "tenure_band",
-               "price_band", "AddOnCount", "AutoPay"]
+    st.markdown("#### Churn Rate by Customer Attribute")
+    options = ["SeniorCitizen", "Partner", "Dependents", "gender", "AddOnCount", "AutoPay", "TechSupport",
+               "OnlineSecurity", "MultipleLines", "StreamingTV", "Contract", "PaymentMethod", "InternetService",
+               "PaperlessBilling", "tenure_band", "price_band"]
     choice = st.selectbox("Compare churn rate across", options, format_func=lambda c: charts.FEATURE_LABELS.get(c, c))
-    show(charts.rate_bar_chart(df, choice, title=f"Churn rate by {charts.FEATURE_LABELS.get(choice, choice).lower()}"))
+    label = " ".join(w[:1].upper() + w[1:] for w in charts.FEATURE_LABELS.get(choice, choice).split())
+    show(charts.rate_bar_chart(df, choice, title=f"Churn Rate by {label}"))
 
     left, right = st.columns([1.15, 1], gap="medium")
     with left:
@@ -260,27 +214,23 @@ with tabs[3]:
         show(charts.numeric_correlation_heatmap(df))
 
 # ---------------------------------------------------------------------------
-# ⑤ Findings: one chart per business question
+# Churn Drivers
 # ---------------------------------------------------------------------------
-with tabs[4]:
-    st.markdown("<div class='step'>Step 5 · Visualise the findings</div>", unsafe_allow_html=True)
-    st.caption("Each chart title is a business question; the subtitle is the answer for the current filter.")
+with tabs[2]:
+    st.caption("Chart subtitles summarise the result for the current filter selection.")
     show(charts.tenure_trend_chart(df))
     show(charts.drivers_panel(df))
-    show(charts.addon_dumbbell_chart(df))
     left, right = st.columns([1.5, 1], gap="medium")
     with left:
-        show(charts.price_chart(df))
+        show(charts.addon_dumbbell_chart(df))
     with right:
         show(charts.price_band_chart(df))
-    show(charts.segment_heatmap(df))
     show(charts.top_segments_chart(df))
 
 # ---------------------------------------------------------------------------
-# ⑥ Targeting model
+# Churn Prediction
 # ---------------------------------------------------------------------------
-with tabs[5]:
-    st.markdown("<div class='step'>Q8 · Predictive targeting</div>", unsafe_allow_html=True)
+with tabs[3]:
     st.caption(
         f"Stratified {1 - results.test_size:.0%}/{results.test_size:.0%} train/holdout split (random_state="
         f"{results.random_state}). Encoding and scaling are fitted on training rows only. Sidebar filters do not apply."
@@ -297,8 +247,12 @@ with tabs[5]:
     with right:
         show(charts.tree_depth_chart(results))
     show(charts.odds_ratio_chart(results))
-    st.markdown("#### Scorecard")
-    st.dataframe(green(results.metrics.set_index("Model").style.format("{:.3f}")), width="stretch")
+    st.markdown("#### Model Metrics (Holdout Set)")
+    metrics_table = results.metrics.set_index("Model")
+    st.dataframe(
+        green(metrics_table.style.format("{:.1%}").format("{:.3f}", subset=["ROC AUC"])),
+        width="stretch",
+    )
     st.caption(
         "Accuracy alone is misleading with 26% churn: the majority baseline is 73% accurate but finds no churners. "
         "Choose a decision threshold from the cost of an offer versus the value of a retained customer."
