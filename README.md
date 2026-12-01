@@ -82,7 +82,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 
 python -m streamlit run app.py              # dashboard
-python scripts/run_pipeline.py --png        # regenerate data, figures and findings.md
+pip install kaleido; python scripts/run_pipeline.py --png   # regenerate data, figures, findings.md
 python -m unittest discover -s tests -v     # tests
 ```
 
